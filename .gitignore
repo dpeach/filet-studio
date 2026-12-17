@@ -1,0 +1,12 @@
+# Personal files that stay on this computer
+BLOG-NOTES.md
+Chomper-Chase.filet.json
+*.zip
+*.jpg
+*.jpeg
+*.png
+
+# Never commit server data (database, salt, owner key, backups)
+.filet-data/
+*.sqlite
+*.sqlite.gz
