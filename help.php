@@ -1,12 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to use Filet Studio · My Thought Spot</title>
+<?php require __DIR__ . '/lib.php'; page_head('How to use Filet Studio', <<<'HEAD'
 <meta name="description" content="A guide to Filet Studio: drawing filet crochet charts, name runners, saving and sharing, and following a pattern row by row.">
-<link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="app.css?v=6">
 <style>
   .guide{max-width:760px}
   .guide h2{margin-top:6px}
@@ -19,20 +12,15 @@
   .toc{columns:2;column-gap:24px;font:14px var(--mono);padding-left:1.2em}
   @media (max-width:560px){.toc{columns:1}.guide dl{grid-template-columns:1fr}.guide dd{margin-bottom:6px}}
 </style>
-</head>
-<body>
-<header class="site">
-  <div class="in">
-    <a class="home" href="/">[•] My Thought Spot</a>
-    <span class="crumb">/ <a href="./" style="color:inherit">filet studio</a> / how to use it</span>
-  </div>
-</header>
+HEAD
+); ?>
+<?php page_header('how to use it'); ?>
 
 <main class="wrap guide">
   <section class="intro">
     <h1>How to use Filet Studio</h1>
     <p>Filet Studio turns a grid of squares into a filet crochet pattern: the chart, the starting chain, row-by-row counts and a printable PDF. <a href="./">Open Filet Studio</a>.</p>
-    <p class="notice">A free hobby project run by one person, with no support. Keep a copy of anything that matters to you with <b>Download file</b> or <b>Download PDF</b>.</p>
+    <p class="notice"><?= cfg('notice_html') ?></p>
   </section>
 
   <nav class="card" aria-label="Contents">
@@ -175,7 +163,7 @@
 
   <section class="card" id="about">
     <h2>About this project</h2>
-    <p>Other filet crochet chart makers already exist, and some of them do more than this one. Filet Studio is my own version, built as a hobby project for the way I crochet and for making family-name table runners. The code, lettering, motifs and starter design were all made for this site.</p>
+    <?= cfg('about_html') ?>
   </section>
 
   <section class="card" id="limits">
@@ -184,11 +172,11 @@
       <li>No accounts and no ads. Designs are stored on this site so the links work. Pictures you turn into charts are never uploaded.</li>
       <li>Anyone with an edit link can change or delete that design, so only share the view-only link.</li>
       <li>Charts can be up to 200 squares wide and 150 rows tall.</li>
-      <li>This is a one-person hobby project with no support. It may change or disappear without notice. Keep your own copy of anything important.</li>
+      <li>Keep your own copy of anything important with Download file or Download PDF.</li>
     </ul>
   </section>
 </main>
 
-<footer class="site-foot"><div class="in"><a href="/">mythoughtspot.com</a> · <a href="./">Filet Studio</a> · One of many filet chart tools; this is my own hobby version. Offered as is, with no support.</div></footer>
+<?php page_footer('<a href="./">Filet Studio</a> ·'); ?>
 </body>
 </html>

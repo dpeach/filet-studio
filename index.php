@@ -1,26 +1,14 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Filet Studio · My Thought Spot</title>
+<?php require __DIR__ . '/lib.php'; page_head('Filet Studio', <<<'HEAD'
 <meta name="description" content="Design filet crochet charts, build a name table runner, and get row-by-row instructions.">
-<link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="app.css?v=6">
-</head>
-<body>
-<header class="site">
-  <div class="in">
-    <a class="home" href="/">[•] My Thought Spot</a>
-    <span class="crumb">/ filet studio</span>
-  </div>
-</header>
+HEAD
+); ?>
+<?php page_header(''); ?>
 
 <main class="wrap">
   <section class="intro">
     <h1>Filet Studio</h1>
-    <p>Draw a filet crochet chart or build a name runner, then save it and follow it row by row. New here? Read <a href="help.html">how to use Filet Studio</a>, or tap any <span class="tip-demo">?</span> for a quick tip.</p>
-    <p class="notice">A free hobby project run by one person. There is no support and no guarantee: designs may be lost and the site may change or go away at any time. Use it for your own fun, and use <b>Download file</b> to keep a copy of anything that matters to you.</p>
+    <p>Draw a filet crochet chart or build a name runner, then save it and follow it row by row. New here? Read <a href="help.php">how to use Filet Studio</a>, or tap any <span class="tip-demo">?</span> for a quick tip.</p>
+    <p class="notice"><?= cfg('notice_html') ?></p>
   </section>
 
   <!-- Design bar -->
@@ -292,7 +280,7 @@
   </div>
 </div>
 
-<footer class="site-foot"><div class="in"><a href="/">mythoughtspot.com</a> · <a href="help.html">How to use Filet Studio</a> · One of many filet chart tools; this is my own hobby version. · Filet Studio is a one-person hobby project, offered as is with no support. It may change or disappear without notice.</div></footer>
-<script src="app.js?v=10"></script>
+<?php page_footer('<a href="help.php">How to use Filet Studio</a> ·'); ?>
+<script src="<?= asset('app.js') ?>"></script>
 </body>
 </html>

@@ -1,12 +1,6 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<?php require __DIR__ . '/lib.php'; page_head('Filet Studio: owner', <<<'HEAD'
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Filet Studio · owner</title>
-<link rel="stylesheet" href="app.css?v=6">
 <style>
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
   .stat{background:#fff;border:1px solid var(--line);padding:12px 14px}
@@ -23,9 +17,9 @@
   #keyForm .row{display:flex;gap:8px}
   #keyForm input{flex:1;min-width:0}
 </style>
-</head>
-<body>
-<header class="site"><div class="in"><a class="home" href="/">[•] My Thought Spot</a><span class="crumb">/ <a href="./" style="color:inherit">filet studio</a> / owner</span></div></header>
+HEAD
+); ?>
+<?php page_header('owner'); ?>
 <main class="wrap">
   <section class="intro">
     <h1>Filet Studio: owner page</h1>

@@ -4,28 +4,31 @@
      id  = edit link: load, update, delete
      vid = share link: view only */
 declare(strict_types=1);
+require __DIR__ . '/lib.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex');
 
 const MAX_BODY = 120000;
-const MAX_BYTES = 50 * 1024 * 1024;   // total storage cap for the database file
-const SAVES_PER_HOUR = 120;
-const SAVES_PER_DAY = 600;
-const KEEP_BACKUPS = 14;              // daily compressed snapshots
-const KEEP_VERSIONS = 20;             // earlier saves kept per design
+define('MAX_BYTES', (int)cfg('max_bytes'));          // total storage cap
+define('SAVES_PER_HOUR', (int)cfg('saves_per_hour'));
+define('SAVES_PER_DAY', (int)cfg('saves_per_day'));
+define('KEEP_BACKUPS', max(1, (int)cfg('keep_backups')));   // daily compressed snapshots
+define('KEEP_VERSIONS', max(0, (int)cfg('keep_versions'))); // earlier saves kept per design
 const EDGES = ['none', 'sc', 'crab', 'picot', 'shell'];
 
 function out(int $code, array $a): void { http_response_code($code); echo json_encode($a); exit; }
 function fail(int $code, string $msg): void { out($code, ['error' => $msg]); }
 
-$dataDir = dirname(__DIR__, 2) . '/.filet-data';
+$dataDir = rtrim((string)cfg('data_dir'), '/');
 $dbFile = "$dataDir/filet.sqlite";
-if (!is_dir($dataDir)) {
-    if (!@mkdir($dataDir, 0700, true)) fail(500, 'storage unavailable');
-    file_put_contents("$dataDir/.htaccess", "Require all denied\n");
+if (!is_dir($dataDir) && !@mkdir($dataDir, 0700, true)) {
+    error_log("filet api: can't create data folder $dataDir");
+    fail(500, 'storage unavailable');
 }
+if (!is_file("$dataDir/.htaccess")) @file_put_contents("$dataDir/.htaccess", "Require all denied\n");
+if (!is_file("$dataDir/index.html")) @file_put_contents("$dataDir/index.html", '');
 $saltFile = "$dataDir/salt";
 if (!is_file($saltFile)) { file_put_contents($saltFile, bin2hex(random_bytes(16))); chmod($saltFile, 0600); }
 
@@ -34,6 +37,7 @@ function validId($id): bool { return is_string($id) && preg_match('/^[A-Za-z0-9_
 
 try {
     $db = new PDO('sqlite:' . $dbFile, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    @chmod($dbFile, 0600);
     $db->exec('PRAGMA busy_timeout = 4000');
     $db->exec('CREATE TABLE IF NOT EXISTS designs (id TEXT PRIMARY KEY, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, ipk TEXT)');
     $db->exec('CREATE TABLE IF NOT EXISTS hits (ipk TEXT NOT NULL, t INTEGER NOT NULL)');
@@ -67,7 +71,7 @@ const CF_RANGES = ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103
 $remote = $_SERVER['REMOTE_ADDR'] ?? '';
 $ip = $remote;
 $cf = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '';
-if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) {
+if (cfg('trust_cloudflare') && $cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) {
     foreach (CF_RANGES as $r) if (inCidr($remote, $r)) { $ip = $cf; break; }
 }
 $ipk = substr(hash('sha256', $ip . trim((string)file_get_contents($saltFile))), 0, 24);
@@ -224,10 +228,14 @@ try {
     if ($a === 'owner') {   // site owner's summary: counts and storage only, never design contents
         $j = body();
         $keyFile = "$dataDir/owner-key";
-        if (!is_file($keyFile)) { file_put_contents($keyFile, newId()); chmod($keyFile, 0600); }
+        $ownerKey = (string)cfg('owner_key');
+        if ($ownerKey === '') {
+            if (!is_file($keyFile)) { file_put_contents($keyFile, newId()); chmod($keyFile, 0600); }
+            $ownerKey = trim((string)file_get_contents($keyFile));
+        }
         $q = $db->prepare('SELECT COUNT(*) FROM hits WHERE ipk = ? AND t > ?'); $q->execute(['k' . $ipk, $now - 3600]);
         if ((int)$q->fetchColumn() >= 10) fail(429, 'too many tries, wait an hour');
-        if (!is_string($j['key'] ?? null) || !hash_equals(trim((string)file_get_contents($keyFile)), $j['key'])) {
+        if (!is_string($j['key'] ?? null) || strlen($ownerKey) < 12 || !hash_equals($ownerKey, $j['key'])) {
             $db->prepare('INSERT INTO hits (ipk, t) VALUES (?, ?)')->execute(['k' . $ipk, $now]);
             fail(403, 'wrong key');
         }

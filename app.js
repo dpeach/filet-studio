@@ -845,7 +845,7 @@ async function makePDF() {
     for (let i = 1; i <= total; i++) {
       doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...muted);
       doc.text(`${title}  ·  page ${i} of ${total}`, m, ph() - 0.35);
-      doc.text("Filet Studio  ·  mythoughtspot.com/filet", pw() - m, ph() - 0.35, { align: "right" });
+      doc.text(latin("Filet Studio  ·  " + (location.host + location.pathname).replace(/^www\./, "").replace(/\/(index\.php)?$/, "")), pw() - m, ph() - 0.35, { align: "right" });
     }
     doc.save((D.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "design") + "-pattern.pdf");
   } catch (e) {

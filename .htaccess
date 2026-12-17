@@ -1,0 +1,6 @@
+# Filet Studio (Apache). Keeps data and settings private.
+DirectoryIndex index.php
+RedirectMatch 404 /data(/|$)
+<FilesMatch "^(config\.php|config\.sample\.php|lib\.php|.*\.sqlite.*)$">
+  Require all denied
+</FilesMatch>

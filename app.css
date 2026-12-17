@@ -1,12 +1,9 @@
-/* Filet Studio — matches the mythoughtspot field-journal theme (ink & rust, IBM Plex). Light only, like the site. */
-@font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(/wp-content/themes/mythoughtspot/assets/fonts/plex-mono-400.woff2) format("woff2")}
-@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(/wp-content/themes/mythoughtspot/assets/fonts/plex-mono-600.woff2) format("woff2")}
-@font-face{font-family:"IBM Plex Serif";font-weight:400;font-display:swap;src:url(/wp-content/themes/mythoughtspot/assets/fonts/plex-serif-400.woff2) format("woff2")}
-@font-face{font-family:"IBM Plex Serif";font-weight:600;font-display:swap;src:url(/wp-content/themes/mythoughtspot/assets/fonts/plex-serif-600.woff2) format("woff2")}
+/* Filet Studio: ink and rust on paper. Light only. Fonts fall back to system fonts; set --serif and --mono
+   in your own stylesheet (config "extra_css") to use web fonts, e.g. IBM Plex. */
 :root{
   --paper:#F3EFE3; --card:#FBF9F3; --ink:#1E2423; --muted:#59605C; --line:#D6CFBD;
   --header:#2A2420; --rust:#A0441F; --rust-soft:#E8B08E; --hl:#F6DCCB;
-  --serif:"IBM Plex Serif",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif; --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:light;
 }
 *{box-sizing:border-box}

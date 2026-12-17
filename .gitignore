@@ -10,3 +10,8 @@ Chomper-Chase.filet.json
 .filet-data/
 *.sqlite
 *.sqlite.gz
+
+# This site's own settings and styles (see config.sample.php)
+config.php
+custom.css
+data/
