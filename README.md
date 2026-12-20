@@ -2,6 +2,16 @@
 
 A small web app for designing filet crochet charts and following them row by row. You can see it running at https://www.mythoughtspot.com/filet/.
 
+## Made with Claude Code
+
+Filet Studio is a collaboration with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant. I don't claim it as my own hand-coded project. Claude wrote the code and the documentation.
+
+My part was project manager. I decided what the app should do and made the design choices. I also crocheted the test piece and supplied its real measurements, which the size and thread estimates are based on. Then I tested the results and asked for changes until it worked the way I wanted.
+
+— David Peach (dpeach)
+
+## What it does
+
 - **Chart editor:** draw squares, stamp motifs, mirror, select / copy / move / flip, resize, add borders, undo.
 - **Name runner builder:** one or two lines of text in four lettering styles, end motifs, 10 border styles and a target length.
 - **Picture to chart:** done in the browser; pictures are never uploaded.
