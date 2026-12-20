@@ -13,7 +13,7 @@ function filet_config(): array {
         'extra_css'       => '',
         'notice_html'     => 'Designs are saved on this server. Use <b>Download file</b> to keep your own copy of anything that matters to you.',
         'footer_html'     => 'Made with <a href="https://github.com/dpeach/filet-studio">Filet Studio</a>, free open-source software.',
-        'about_html'      => '<p>Filet Studio is free, open-source software (MIT license) for designing filet crochet charts. Other filet chart makers exist; this one began as one person\'s hobby project. The code is on <a href="https://github.com/dpeach/filet-studio">GitHub</a>.</p>',
+        'about_html'      => '<p>Filet Studio is free, open-source software (MIT license) for designing filet crochet charts. Other filet chart makers exist; this one began as one person\'s hobby project and was built with Claude Code, Anthropic\'s AI coding assistant. The code is on <a href="https://github.com/dpeach/filet-studio">GitHub</a>.</p>',
         'data_dir'        => __DIR__ . '/data',
         'max_bytes'       => 50 * 1024 * 1024,
         'saves_per_hour'  => 120,
