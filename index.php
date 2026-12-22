@@ -268,8 +268,7 @@ HEAD
 <div class="cmode" id="cmode" hidden role="dialog" aria-modal="true" aria-labelledby="cmN">
   <div class="cm-in">
     <div class="cm-top"><span class="cm-title" id="cmTitle"></span><button type="button" class="btn" id="cmClose">Close</button></div>
-    <div class="cm-head"><span class="cm-n" id="cmN">Row 1</span> <span class="cm-of" id="cmOf"></span></div>
-    <div class="cm-dir" id="cmDir"></div>
+    <div class="cm-head"><span class="cm-n" id="cmN">Row 1</span> <span class="cm-of" id="cmOf"></span> <span class="cm-dir" id="cmDir"></span></div>
     <div class="cm-stripbox"><canvas id="cmStrip"></canvas></div>
     <p class="cm-legend">Middle strip: this row. Below it: the row you're working into. Above it: the next row.</p>
     <p class="cm-turn" id="cmTurn"></p>

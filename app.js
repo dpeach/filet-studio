@@ -1244,8 +1244,10 @@ function cmRender() {
   cmStrip(rr);
 }
 function cmStrip(rr) {
-  const cv = $("cmStrip"), box = Math.max(240, cv.parentElement.clientWidth), W = D.w, n = curRow, rl = RL(n);
-  const cx = (box - 4) / W, rh = Math.max(14, Math.min(28, cx)), gap = 5, hh = 3 * rh + 2 * gap + 4;
+  const cv = $("cmStrip"), pb = getComputedStyle(cv.parentElement), W = D.w, n = curRow, rl = RL(n);
+  cv.style.width = "0px"; // measure the box without the old canvas holding it open
+  const box = Math.max(200, Math.floor(cv.parentElement.clientWidth - parseFloat(pb.paddingLeft) - parseFloat(pb.paddingRight)));
+  const cx = (box - 4) / W, rh = Math.max(12, Math.min(22, cx)), gap = 5, hh = 3 * rh + 2 * gap + 4;
   const dpr = window.devicePixelRatio || 1;
   cv.width = box * dpr; cv.height = hh * dpr; cv.style.width = box + "px"; cv.style.height = hh + "px";
   const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, box, hh);
