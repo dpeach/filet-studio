@@ -49,6 +49,9 @@ try {
     if (!in_array('progress', $cols, true)) $db->exec('ALTER TABLE designs ADD COLUMN progress INTEGER');
     if (!in_array('progress_t', $cols, true)) $db->exec('ALTER TABLE designs ADD COLUMN progress_t INTEGER');
     $db->exec('CREATE UNIQUE INDEX IF NOT EXISTS designs_vid ON designs (vid)');
+    /* Finished pieces people chose to share: numbers only, keyed by a random id that only their device knows. */
+    $db->exec('CREATE TABLE IF NOT EXISTS pieces (rid TEXT PRIMARY KEY, yarn TEXT NOT NULL, hook REAL NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL,
+        win REAL NOT NULL, hin REAL NOT NULL, yd REAL, model REAL NOT NULL, lw REAL NOT NULL, lh REAL NOT NULL, lf REAL, t INTEGER NOT NULL, ipk TEXT)');
     $missing = $db->query('SELECT id FROM designs WHERE vid IS NULL')->fetchAll(PDO::FETCH_COLUMN);
     foreach ($missing as $m) $db->prepare('UPDATE designs SET vid = ? WHERE id = ?')->execute([newId(), $m]);
 } catch (Throwable $e) { error_log('filet api: ' . $e->getMessage()); fail(500, 'storage unavailable'); }
@@ -117,6 +120,16 @@ function dailyBackup(PDO $db, string $dataDir, int $now): void {
     sort($all);
     while (count($all) > KEEP_BACKUPS) @unlink(array_shift($all));
 }
+function gaugeFields(array $d): array {
+    $yarns = ['t30', 't20', 't10', 't3', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6'];
+    $hook = $d['hook'] ?? null;
+    if (!in_array($d['yarn'] ?? '', $yarns, true) || !(is_int($hook) || is_float($hook)) || $hook < 0.5 || $hook > 25) return [];
+    return ['yarn' => $d['yarn'], 'hook' => (float)$hook, 'gsrc' => ($d['gsrc'] ?? '') === 'own' ? 'own' : 'est'];
+}
+function pieceSums(PDO $db): array {
+    $r = $db->query('SELECT COUNT(*), COALESCE(SUM(lw), 0), COALESCE(SUM(lh), 0), COUNT(lf), COALESCE(SUM(lf), 0) FROM pieces')->fetch(PDO::FETCH_NUM);
+    return ['n' => (int)$r[0], 'lw' => (float)$r[1], 'lh' => (float)$r[2], 'nf' => (int)$r[3], 'lf' => (float)$r[4]];
+}
 function clean($d): array {
     if (!is_array($d)) fail(400, 'missing design');
     $w = $d['w'] ?? 0; $h = $d['h'] ?? 0;
@@ -139,7 +152,7 @@ function clean($d): array {
         'bg' => in_array($d['bg'] ?? '', $bgs, true) ? $d['bg'] : 'wood',
         'notes' => $txt($d['notes'] ?? '', 5000),
         'edge' => in_array($d['edge'] ?? '', EDGES, true) ? $d['edge'] : 'none',
-    ];
+    ] + gaugeFields($d);
 }
 
 try {
@@ -262,13 +275,50 @@ try {
             'versionBytes' => (int)$one('SELECT COALESCE(SUM(LENGTH(data)), 0) FROM versions'),
             'fileBytes' => is_file($dbFile) ? filesize($dbFile) : 0,
             'cap' => MAX_BYTES,
-            'saves24' => (int)$one("SELECT COUNT(*) FROM hits WHERE t > ? AND substr(ipk, 1, 1) NOT IN ('p', 'k')", [$now - 86400]),
-            'savers24' => (int)$one("SELECT COUNT(DISTINCT ipk) FROM hits WHERE t > ? AND substr(ipk, 1, 1) NOT IN ('p', 'k')", [$now - 86400]),
+            'saves24' => (int)$one("SELECT COUNT(*) FROM hits WHERE t > ? AND substr(ipk, 1, 1) NOT IN ('p', 'k', 'r')", [$now - 86400]),
+            'savers24' => (int)$one("SELECT COUNT(DISTINCT ipk) FROM hits WHERE t > ? AND substr(ipk, 1, 1) NOT IN ('p', 'k', 'r')", [$now - 86400]),
             'progress24' => (int)$one("SELECT COUNT(*) FROM hits WHERE t > ? AND substr(ipk, 1, 1) = 'p'", [$now - 86400]),
+            'pieces' => pieceSums($db) + ['withThread' => (int)$one('SELECT COUNT(yd) FROM pieces')],
             'weeks' => $weeks,
             'backups' => $backups,
             'limits' => ['perHour' => SAVES_PER_HOUR, 'perDay' => SAVES_PER_DAY, 'keepBackups' => KEEP_BACKUPS, 'keepVersions' => KEEP_VERSIONS],
         ]);
+    }
+    if ($a === 'model') {   // the shared pieces, summed: all the page needs to nudge its estimates
+        out(200, pieceSums($db));
+    }
+    if ($a === 'report') {   // add or update one finished piece
+        $j = body();
+        $rid = $j['rid'] ?? null;
+        $isNum = fn($v) => is_int($v) || is_float($v);
+        $in = fn($v, float $lo, float $hi) => $isNum($v) && $v >= $lo && $v <= $hi;
+        $yarns = ['t30', 't20', 't10', 't3', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6'];
+        $yd = $j['yd'] ?? null;
+        if (!validId($rid) || !in_array($j['yarn'] ?? '', $yarns, true) || !$in($j['hook'] ?? null, 0.5, 25)
+            || !is_int($j['w'] ?? null) || !is_int($j['h'] ?? null) || $j['w'] < 3 || $j['w'] > 200 || $j['h'] < 3 || $j['h'] > 150
+            || !$in($j['win'] ?? null, 0.5, 2000) || !$in($j['hin'] ?? null, 0.5, 2000) || !$in($j['model'] ?? null, 1, 1000000)
+            || ($yd !== null && !$in($yd, 1, 1000000)) || !$in($j['lw'] ?? null, -5, 5) || !$in($j['lh'] ?? null, -5, 5)) fail(400, 'bad numbers');
+        /* One piece can move the estimate only so far, whatever it claims. */
+        $cl = fn(float $v, float $lo, float $hi): float => max($lo, min($hi, $v));
+        $g = log(1.6);
+        $lf = $yd === null ? null : $cl(log($yd / $j['model']), log(0.6), log(1.8));
+        if (random_int(1, 50) === 1) $db->prepare('DELETE FROM hits WHERE t < ?')->execute([$now - 86400]);
+        $q = $db->prepare('SELECT COUNT(*) FROM hits WHERE ipk = ? AND t > ?'); $q->execute(['r' . $ipk, $now - 86400]);
+        if ((int)$q->fetchColumn() >= 20) fail(429, 'too many updates today, try again tomorrow');
+        $q = $db->prepare('SELECT COUNT(*) FROM pieces WHERE rid <> ?'); $q->execute([$rid]);
+        if ((int)$q->fetchColumn() >= 20000) fail(507, 'storage is full');
+        $db->prepare('INSERT INTO hits (ipk, t) VALUES (?, ?)')->execute(['r' . $ipk, $now]);
+        $db->prepare('INSERT OR REPLACE INTO pieces (rid, yarn, hook, w, h, win, hin, yd, model, lw, lh, lf, t, ipk) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$rid, $j['yarn'], (float)$j['hook'], $j['w'], $j['h'], (float)$j['win'], (float)$j['hin'], $yd === null ? null : (float)$yd,
+                (float)$j['model'], $cl((float)$j['lw'], -$g, $g), $cl((float)$j['lh'], -$g, $g), $lf, $now, $ipk]);
+        dailyBackup($db, $dataDir, $now);
+        out(200, pieceSums($db));
+    }
+    if ($a === 'unreport') {
+        $j = body();
+        if (!validId($j['rid'] ?? null)) fail(400, 'bad request');
+        $db->prepare('DELETE FROM pieces WHERE rid = ?')->execute([$j['rid']]);
+        out(200, pieceSums($db));
     }
     fail(404, 'unknown action');
 } catch (Throwable $e) {

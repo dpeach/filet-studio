@@ -47,6 +47,11 @@ HEAD
       <div class="wkl"><span>12 weeks ago</span><span>this week</span></div>
     </section>
     <section class="card">
+      <h2>Finished pieces shared</h2>
+      <div class="stats" id="pieces"></div>
+      <p class="fine" id="piecesTxt"></p>
+    </section>
+    <section class="card">
       <h2>Last 24 hours</h2>
       <div class="stats" id="day"></div>
     </section>
@@ -86,6 +91,10 @@ async function show(key) {
     vals.forEach(v => { const d = document.createElement("div"); d.style.height = (v / mx * 100) + "%"; const s = document.createElement("span"); s.textContent = v; d.appendChild(s); w.appendChild(d); });
     cards($("day"), [[j.saves24, "saves and deletes"], [j.savers24, "different visitors saving"], [j.progress24, "row-place updates"],
       [`${j.limits.perHour}/h · ${j.limits.perDay}/day`, "save limit per visitor"]]);
+    const P = j.pieces || { n: 0, nf: 0, lw: 0, lh: 0, lf: 0 }, pct2 = v => (v >= 0 ? "+" : "") + ((v - 1) * 100).toFixed(1) + "%";
+    cards($("pieces"), [[P.n, "pieces shared by visitors"], [P.withThread ?? P.nf, "with thread used"],
+      [pct2(Math.exp(P.lw / Math.max(1, P.n))), "squares per inch vs standard (their average)"], [pct2(Math.exp(P.lf / Math.max(1, P.nf))), "thread vs standard (their average)"]]);
+    $("piecesTxt").textContent = "Visitors' pieces only. Your own runner is built into the page, and the standard math counts as 3 pieces in the blend.";
     const tb = $("bk"); tb.textContent = "";
     j.backups.slice().reverse().forEach(b => { const tr = document.createElement("tr"); [b.name, kb(b.bytes), when(b.t)].forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr); });
     $("bkTxt").textContent = `A backup is made on the first save of each day; the last ${j.limits.keepBackups} are kept. Your computer copies them at 7:30 am and pm when it is on.`;

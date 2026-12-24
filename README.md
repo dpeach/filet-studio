@@ -21,7 +21,7 @@ My part was project manager. I decided what the app should do and made the desig
   - every row as counts of filled and open squares;
   - an optional finishing edge.
   - US or UK terms, right- or left-handed.
-- **Planning:** finished size from your gauge, a yarn weight picker, a thread estimate, a buy list, and a drawing of the finished piece.
+- **Planning:** finished size and thread estimates from standard gauge for your yarn weight and hook size, nudged by finished pieces that people share (yarn, hook, blocked size, thread used by weight), a buy list, and a drawing of the finished piece.
 - **Following along:** crochet mode (one row at a time, made for a phone), and your place in the pattern synced through the design's link.
 - **Saving without accounts:**
   - each design gets a private edit link and a view-only share link;

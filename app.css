@@ -130,6 +130,19 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 
 .print-only{display:none}
 .yarnpick select{width:100%}
+.yarnrow{grid-template-columns:2fr 1fr}
+.btn.small{font-size:12px;padding:3px 8px;margin-left:4px}
+.made{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
+.made label{display:grid;gap:2px}
+.made input,.made select{width:100%;box-sizing:border-box}
+.made .pair{display:flex;gap:6px}
+.made .pair input{flex:1;min-width:0}.made .pair select{width:auto}
+.yarn details.weigh{margin:6px 0 10px}
+.weigh .row input{width:100px}
+.yarn p.fine{font:13.5px/1.5 var(--serif);color:var(--muted)}
+.made label:first-child,.made label:last-child{grid-column:1/-1}
+.weigh .row input{width:96px}
+.gauge label{display:flex;flex-direction:column;justify-content:flex-end}
 .toolrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font:13px var(--mono)}
 .toolrow select{font-size:13px;padding:5px 7px}
 .prefs{display:flex;flex-wrap:wrap;gap:10px 16px;font:13px var(--mono);margin-bottom:6px}

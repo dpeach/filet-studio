@@ -107,16 +107,18 @@ let viewOnly = false;  // opened from a share link
 let dirty = false, editing = false;
 let undoStack = [];
 let curRow = 1;
-const GAUGE0 = { spi: 2.08, rpi: 2.18 };
+const GAUGE0 = { spi: 1.57, rpi: 1.57 };   // Light (3) yarn, 5 mm hook, standard math (see gauge model)
 
 function makeDesign(title, rows, from) {
   const p = from || D || {};
   return { v: 1, title, w: rows[0].length, h: rows.length, grid: rows.map(r => r.split("")),
-    spi: p.spi || GAUGE0.spi, rpi: p.rpi || GAUGE0.rpi, thread: p.thread || "ecru", bg: p.bg || "wood", edge: p.edge || "none", notes: "" };
+    spi: p.spi || GAUGE0.spi, rpi: p.rpi || GAUGE0.rpi, thread: p.thread || "ecru", bg: p.bg || "wood", edge: p.edge || "none", notes: "",
+    yarn: p.yarn || "y3", hook: p.hook || 5, gsrc: p.gsrc || "est" };
 }
 function serialize() {
   return { v: 1, title: D.title, w: D.w, h: D.h, rows: D.grid.map(r => r.join("")),
-    spi: D.spi, rpi: D.rpi, thread: D.thread, bg: D.bg, edge: D.edge || "none", notes: D.notes };
+    spi: D.spi, rpi: D.rpi, thread: D.thread, bg: D.bg, edge: D.edge || "none", notes: D.notes,
+    yarn: D.yarn, hook: D.hook, gsrc: D.gsrc };
 }
 function validDesign(o) {
   if (!o || typeof o !== "object") return null;
@@ -128,7 +130,7 @@ function validDesign(o) {
   return { v: 1, title: String(o.title || "Untitled").slice(0, 80), w, h, grid: o.rows.map(r => r.split("")),
     spi: num(o.spi, GAUGE0.spi), rpi: num(o.rpi, GAUGE0.rpi),
     thread: THREADS[o.thread] ? o.thread : "ecru", bg: ["wood", "navy", "black", "linen"].includes(o.bg) ? o.bg : "wood",
-    edge: EDGES[o.edge] ? o.edge : "none", notes: String(o.notes || "").slice(0, 5000) };
+    edge: EDGES[o.edge] ? o.edge : "none", notes: String(o.notes || "").slice(0, 5000), ...gaugeFields(o) };
 }
 const draftKey = () => "filet-draft-" + (id || "new");
 const rowKey = () => "filet-row-" + (id || (viewOnly ? "v" + vid : "new"));
@@ -156,6 +158,7 @@ function load(design, newId, opts = {}) {
   cmClose(); sel = null; pasting = false; ghost = null; $("verPanel").hidden = true;
   D = design; id = newId || null; undoStack = []; $("undoBtn").disabled = true;
   vid = opts.vid || null; viewOnly = !!opts.view;
+  applyEst();
   dirty = !viewOnly && !!opts.dirty;
   $("title").value = D.title; $("notes").value = D.notes || "";
   $("title").readOnly = $("notes").readOnly = viewOnly;
@@ -505,7 +508,7 @@ $("title").addEventListener("input", () => { D.title = $("title").value.slice(0,
 $("notes").addEventListener("input", () => { D.notes = $("notes").value.slice(0, 5000); markDirty(); });
 ["spi", "rpi"].forEach(k => $(k).addEventListener("input", () => {
   const v = parseFloat($(k).value); if (!(v >= 0.5 && v <= 20)) return;
-  D[k] = v; markDirty(); renderSize(); renderSteps(); renderYarn(); schedulePhoto();
+  D[k] = v; D.gsrc = "own"; markDirty(); renderSize(); renderSteps(); renderYarn(); schedulePhoto();
 }));
 $("thread").addEventListener("change", () => { D.thread = $("thread").value; markDirty(); schedulePhoto(); });
 $("bg").addEventListener("change", () => { D.bg = $("bg").value; markDirty(); schedulePhoto(); });
@@ -1071,38 +1074,29 @@ $("picAdd").addEventListener("click", () => {
 });
 
 /* ---------- Thread estimate ---------- */
-// Model: each dc uses about 5.5 times its height in thread, each chain about one square width (3 chains span a square).
-// Then 5% for tails, times YARN_BASE: a real finished runner, 54 x 24 squares (Light (3) yarn, 3.75 mm hook) weighed 87 g
-// of 273 yd/100 g yarn = 237.5 yd, where the plain model said 202.5 yd. A personal factor from a finished piece adjusts it further.
-const YARN_BASE = 237.5 / 202.5;
-function yarnModelYards() {
-  const DC = 5.5 / D.rpi, CH = 1 / D.spi;
+// Standard model: each dc uses about 5.5 times its height in thread, each chain about one square width
+// (3 chains span a square), plus 5% for tails. Then times the blended thread factor from finished pieces.
+function stdYards(spi, rpi) {
+  const DC = 5.5 / rpi, CH = 1 / spi;
   let dc = 0, ch = workingOrder(1)[0] === "X" ? 3 * D.w + 3 : 3 * D.w + 5;
   for (let n = 1; n <= D.h; n++) {
     dc += 1;
     workingOrder(n).forEach(c => { if (c === "X") dc += 3; else { dc += 1; ch += 2; } });
   }
-  return (dc * DC + ch * CH + edgeInches(DC, CH)) / 36 * 1.05 * YARN_BASE;
+  return (dc * DC + ch * CH + edgeInches(DC, CH)) / 36 * 1.05;
 }
-const yarnFactor = () => { const f = LS.get("filet-yarn-factor", null); return typeof f === "number" && f > 0.2 && f < 5 ? f : null; };
+const yarnModelYards = () => stdYards(D.spi, D.rpi) * blend().f;
+function yarnSpread() { const n = blend().nf; return n >= 10 ? 0.1 : n >= 3 ? 0.12 : 0.15; }
 function yarnText() {
-  const f = yarnFactor(), y = yarnModelYards() * (f || 1), sp = f ? 0.1 : 0.15;
+  const y = yarnModelYards(), sp = yarnSpread();
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   return `about ${r5(y)} yd (${r5(y * 0.9144)} m), likely ${r5(y * (1 - sp))} to ${r5(y * (1 + sp))} yd`;
 }
 function renderYarn() {
-  const f = yarnFactor();
-  $("yarnOut").innerHTML = `Thread: ${yarnText()}<small>${f ? "Adjusted to match how you crochet." : "Estimated from your gauge, checked against a finished runner that was weighed. Buy a little extra."}${D.edge && D.edge !== "none" ? " Includes the finishing edge." : ""}</small>`;
+  const b = blend();
+  $("yarnOut").innerHTML = `Thread: ${yarnText()}<small>Standard estimate, adjusted by ${b.nf} finished piece${b.nf === 1 ? "" : "s"} that ${b.nf === 1 ? "was" : "were"} weighed. Buy a little extra.${D.edge && D.edge !== "none" ? " Includes the finishing edge." : ""}</small>`;
   renderBuy();
 }
-$("yarnCal").addEventListener("click", () => {
-  const a = parseFloat($("yarnActual").value);
-  if (!(a > 0)) { toast("Enter the yards your finished piece used."); return; }
-  const f = a / yarnModelYards();
-  if (f < 0.2 || f > 5) { toast("That's far from the estimate. Check that the gauge above matches that piece."); return; }
-  LS.set("filet-yarn-factor", f); renderYarn(); toast("Thread estimates adjusted.");
-});
-$("yarnReset").addEventListener("click", () => { LS.del("filet-yarn-factor"); $("yarnActual").value = ""; renderYarn(); toast("Back to the standard estimate."); });
 
 /* ---------- Fill option lists, symbol buttons, picture start ---------- */
 (function fillOptions() {
@@ -1125,38 +1119,157 @@ document.querySelector('[data-start="pic"]').addEventListener("click", () => {
 });
 document.querySelectorAll("[data-start]").forEach(b => { if (b.dataset.start !== "pic") b.addEventListener("click", () => { $("picPanel").hidden = true; }); });
 
-/* ---------- Yarn weight picker ---------- */
-// Starting gauges. Light (3) is measured from a real finished runner (3.75 mm hook); yarn weights are scaled
-// from it by the typical Craft Yarn Council crochet gauge for each weight; thread sizes are typical filet gauges.
+/* ---------- Gauge model: standard math, nudged by finished pieces ---------- */
+// Standard gauges. Yarn weights: the Craft Yarn Council's crochet gauge (single crochet per 4 in, middle of the range)
+// at the middle of its hook range, 3 stitches per square, times FILET_PULL. Thread sizes: traditional filet gauges.
+// FILET_PULL: filet mesh comes out denser than solid stitches. Traditional size 10 filet is about 4 squares per inch on a
+// 1.6 mm hook, where the Yarn Council's lace-weight gauge (32-42 dc per 4 in) works out to 3.08, and 4 / 3.08 = 1.3.
+// Squares are taken as square (rows per inch = squares per inch). Another hook scales the gauge by standard hook / your hook.
+const FILET_PULL = 1.3;
 const YARNS = [
-  { k: "t30", name: "Crochet thread size 30", spi: 6.0, hook: "about 0.9–1.1 mm (steel 12–10)" },
-  { k: "t20", name: "Crochet thread size 20", spi: 5.0, hook: "about 1.1–1.3 mm (steel 10–9)" },
-  { k: "t10", name: "Crochet thread size 10 (classic filet)", spi: 4.0, hook: "about 1.5–1.75 mm (steel 7–5)" },
-  { k: "t3", name: "Crochet thread size 3", spi: 3.2, hook: "about 2.1–2.25 mm (steel 1–B)" },
-  { k: "y1", name: "Super Fine (1) yarn: sock, fingering", spi: 3.4, hook: "about 2.25–3.5 mm" },
-  { k: "y2", name: "Fine (2) yarn: sport, baby", spi: 2.6, hook: "about 3.5–4.5 mm" },
-  { k: "y3", name: "Light (3) yarn: DK, light worsted", spi: 2.08, rpi: 2.18, hook: "3.75 mm made the test runner; 4.5–5.5 mm is typical" },
-  { k: "y4", name: "Medium (4) yarn: worsted, aran", spi: 1.8, hook: "about 5.5–6.5 mm" },
-  { k: "y5", name: "Bulky (5) yarn: chunky", spi: 1.36, hook: "about 6.5–9 mm" },
-  { k: "y6", name: "Super Bulky (6) yarn", spi: 1.15, hook: "about 9–15 mm" },
-].map(y => ({ ...y, rpi: y.rpi || Math.round(y.spi * 2.18 / 2.08 * 100) / 100 }));
-function syncYarnPick() {
-  const m = YARNS.find(y => Math.abs(y.spi - D.spi) < 0.005 && Math.abs(y.rpi - D.rpi) < 0.005);
-  $("yarnWeight").value = m ? m.k : "own";
-  $("yarnHint").textContent = m ? `Hook: ${m.hook}. This is a starting guess; your own swatch is more accurate.`
-    : "Using your own gauge numbers below.";
+  { k: "t30", name: "Crochet thread size 30", spi: 6.0, hook: 1.0, range: "0.9–1.1 mm (steel 12–10)" },
+  { k: "t20", name: "Crochet thread size 20", spi: 5.0, hook: 1.2, range: "1.1–1.3 mm (steel 10–9)" },
+  { k: "t10", name: "Crochet thread size 10 (classic filet)", spi: 4.0, hook: 1.6, range: "1.5–1.75 mm (steel 7–5)" },
+  { k: "t3", name: "Crochet thread size 3", spi: 3.2, hook: 2.2, range: "2.1–2.25 mm (steel 1–B)" },
+  { k: "y1", name: "Super Fine (1) yarn: sock, fingering", sc: [21, 32], hook: 2.9, range: "2.25–3.5 mm" },
+  { k: "y2", name: "Fine (2) yarn: sport, baby", sc: [16, 20], hook: 4.0, range: "3.5–4.5 mm" },
+  { k: "y3", name: "Light (3) yarn: DK, light worsted", sc: [12, 17], hook: 5.0, range: "4.5–5.5 mm" },
+  { k: "y4", name: "Medium (4) yarn: worsted, aran", sc: [11, 14], hook: 6.0, range: "5.5–6.5 mm" },
+  { k: "y5", name: "Bulky (5) yarn: chunky", sc: [8, 11], hook: 7.75, range: "6.5–9 mm" },
+  { k: "y6", name: "Super Bulky (6) yarn", sc: [5, 9], hook: 12, range: "9–15 mm" },
+].map(y => ({ ...y, spi: y.spi || Math.round((y.sc[0] + y.sc[1]) / 2 / 4 / 3 * FILET_PULL * 100) / 100 }));
+const yarnOf = k => YARNS.find(y => y.k === k) || YARNS.find(y => y.k === "y3");
+function stdGauge(k, hook) { const y = yarnOf(k), s = y.spi * y.hook / (hook || y.hook); return { spi: s, rpi: s }; }
+const r2 = v => Math.round(v * 100) / 100;
+
+// Finished pieces. Each one gives up to three ratios, actual / standard: squares per inch, rows per inch, thread used.
+// They are averaged on a log scale together with the standard itself, which counts as PRIOR_N pieces, so a few real
+// pieces nudge the standard rather than replace it. One piece can move it at most 1.6 times (thread 0.6 to 1.8 times).
+const PRIOR_N = 3, LIM_G = Math.log(1.6), LIM_F = [Math.log(0.6), Math.log(1.8)];
+function pieceLogs(p) {   // p: { yarn, hook, w, h (squares), win, hin (inches), yd, model (standard yards at that gauge) }
+  const g = stdGauge(p.yarn, p.hook), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const o = { lw: cl(Math.log(p.w / p.win / g.spi), -LIM_G, LIM_G), lh: cl(Math.log(p.h / p.hin / g.rpi), -LIM_G, LIM_G) };
+  if (p.yd > 0 && p.model > 0) o.lf = cl(Math.log(p.yd / p.model), LIM_F[0], LIM_F[1]);
+  return o;
 }
-$("yarnWeight").innerHTML = `<option value="own">My own swatch (enter below)</option>` + YARNS.map(y => `<option value="${y.k}">${y.name}</option>`).join("");
-$("yarnWeight").addEventListener("change", () => {
-  const y = YARNS.find(v => v.k === $("yarnWeight").value);
-  if (!y) { syncYarnPick(); $("spi").focus(); return; }
-  if (viewOnly) { D.spi = y.spi; D.rpi = y.rpi; } else { D.spi = y.spi; D.rpi = y.rpi; markDirty(); }
-  $("spi").value = D.spi; $("rpi").value = D.rpi;
-  renderSize(); renderSteps(); renderYarn(); syncYarnPick(); schedulePhoto();
-});
-["spi", "rpi"].forEach(k => $(k).addEventListener("input", syncYarnPick));
+// Built in: the site owner's own Pac-Man runner. 54 x 24 squares, Light (3) yarn, 3.75 mm hook, 26 x 11 in after blocking,
+// 87 g of 273 yd/100 g yarn = 237.5 yd, where the standard thread model at that gauge says 202.5 yd.
+const MEASURED = [pieceLogs({ yarn: "y3", hook: 3.75, w: 54, h: 24, win: 26, hin: 11, yd: 237.5, model: 202.5 })];
+let COMM = { n: 0, lw: 0, lh: 0, nf: 0, lf: 0 };   // everyone's shared pieces, summed by the server
+function blend() {
+  const n = MEASURED.length + COMM.n, nf = MEASURED.filter(m => "lf" in m).length + COMM.nf;
+  const sum = k => MEASURED.reduce((t, m) => t + (m[k] || 0), 0) + COMM[k];
+  return { n, nf, w: Math.exp(sum("lw") / (PRIOR_N + n)), h: Math.exp(sum("lh") / (PRIOR_N + n)), f: Math.exp(sum("lf") / (PRIOR_N + nf)) };
+}
+function estGauge(k, hook) { const g = stdGauge(k, hook), b = blend(); return { spi: r2(g.spi * b.w), rpi: r2(g.rpi * b.h) }; }
+// Yarn, hook and where the gauge came from. Older designs had only numbers: the default runner gauge was
+// Light (3) on a 3.75 mm hook, and the old yarn list's numbers map to that yarn at its usual hook.
+const OLD_PICKS = { "2.08,2.18": ["y3", 3.75], "6,6.29": ["t30"], "5,5.24": ["t20"], "4,4.19": ["t10"], "3.2,3.35": ["t3"],
+  "3.4,3.56": ["y1"], "2.6,2.72": ["y2"], "1.8,1.89": ["y4"], "1.36,1.43": ["y5"], "1.15,1.21": ["y6"] };
+function gaugeFields(o) {
+  const k = YARNS.some(y => y.k === o.yarn) ? o.yarn : null;
+  const hook = typeof o.hook === "number" && o.hook >= 0.5 && o.hook <= 25 ? o.hook : null;
+  if (k && hook) return { yarn: k, hook, gsrc: o.gsrc === "own" ? "own" : "est" };
+  const old = OLD_PICKS[`${o.spi},${o.rpi}`];
+  if (old) return { yarn: old[0], hook: old[1] || yarnOf(old[0]).hook, gsrc: "est" };
+  return { yarn: "y3", hook: 5, gsrc: "own" };
+}
+function applyEst() { if (D && D.gsrc === "est") Object.assign(D, estGauge(D.yarn, D.hook)); }
+
+const setVal = (el, v) => { if (document.activeElement !== el) el.value = v; };
+function renderGauge() {
+  setVal($("yarnWeight"), D.yarn); setVal($("hook"), D.hook); setVal($("spi"), D.spi); setVal($("rpi"), D.rpi);
+  const b = blend();
+  $("yarnHint").textContent = `Usual hook: ${yarnOf(D.yarn).range}. A smaller hook makes a smaller, firmer piece.`;
+  $("gaugeSrc").innerHTML = D.gsrc === "own"
+    ? `Using your own gauge numbers. <button type="button" class="btn small" id="useEst">Use the estimate for this yarn and hook</button>`
+    : `Estimated: standard gauge for this yarn and hook, adjusted by ${b.n} finished piece${b.n === 1 ? "" : "s"}. A blocked swatch gives the real numbers; type them in above.`;
+}
+$("yarnWeight").innerHTML = YARNS.map(y => `<option value="${y.k}">${y.name}</option>`).join("");
+$("mYarn").innerHTML = $("yarnWeight").innerHTML;
+function setGaugeFromPick() {
+  D.gsrc = "est"; applyEst(); markDirty();
+  renderSize(); renderSteps(); renderYarn(); schedulePhoto();
+}
+$("yarnWeight").addEventListener("change", () => { D.yarn = $("yarnWeight").value; D.hook = yarnOf(D.yarn).hook; $("hook").value = D.hook; setGaugeFromPick(); });
+$("hook").addEventListener("input", () => { const v = parseFloat($("hook").value); if (!(v >= 0.5 && v <= 25)) return; D.hook = v; setGaugeFromPick(); });
+$("gaugeSrc").addEventListener("click", e => { if (e.target.id === "useEst") setGaugeFromPick(); });
 const _renderSize = renderSize;
-renderSize = function () { _renderSize(); syncYarnPick(); };
+renderSize = function () { _renderSize(); renderGauge(); renderMade(); };
+
+/* ---------- Finished piece: share how it came out ---------- */
+const madeKey = () => id || (vid ? "v" + vid : null);
+function madeAll() { const m = LS.get("filet-made", {}); return m && typeof m === "object" && !Array.isArray(m) ? m : {}; }
+function newRid() {
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function setComm(j) {
+  if (!j || typeof j.n !== "number") return;
+  COMM = { n: j.n | 0, lw: +j.lw || 0, lh: +j.lh || 0, nf: j.nf | 0, lf: +j.lf || 0 };
+  if (D) { applyEst(); refreshAll(); }
+}
+function renderMade() {
+  const key = madeKey(), rec = key && madeAll()[key];
+  if (!$("madeBox").contains(document.activeElement)) {
+    const cm = rec && rec.unit === "cm";
+    $("mYarn").value = rec ? rec.yarn : D.yarn; $("mHook").value = rec ? rec.hook : D.hook;
+    $("mUnit").value = cm ? "cm" : "in";
+    $("mW").value = rec ? r2(rec.win * (cm ? 2.54 : 1)) : ""; $("mH").value = rec ? r2(rec.hin * (cm ? 2.54 : 1)) : "";
+    $("mYd").value = rec && rec.yd ? Math.round(rec.yd) : ""; $("mYdUnit").value = "yd";
+  }
+  $("mSend").textContent = rec ? "Update my numbers" : "Send my numbers";
+  $("mRemove").hidden = !rec;
+  $("mOut").innerHTML = !key ? "Save the design first, so your numbers stay with it."
+    : rec ? `Sent ${new Date(rec.t).toLocaleDateString()}. Your piece came out at ${r2(D.w / rec.win)} squares and ${r2(D.h / rec.hin)} rows per inch. <button type="button" class="btn small" id="mUse">Use that as this design's gauge</button>`
+    : "";
+}
+$("mOut").addEventListener("click", e => {
+  if (e.target.id !== "mUse") return;
+  const rec = madeAll()[madeKey()]; if (!rec) return;
+  Object.assign(D, { spi: r2(D.w / rec.win), rpi: r2(D.h / rec.hin), yarn: rec.yarn, hook: rec.hook, gsrc: "own" });
+  markDirty(); refreshAll(); toast("This design now uses your piece's gauge.");
+});
+$("mSend").addEventListener("click", async () => {
+  const key = madeKey(); if (!key) { toast("Save the design first."); return; }
+  const u = $("mUnit").value === "cm" ? 2.54 : 1, yarn = $("mYarn").value, hook = parseFloat($("mHook").value);
+  const win = parseFloat($("mW").value) / u, hin = parseFloat($("mH").value) / u;
+  let yd = parseFloat($("mYd").value); if ($("mYdUnit").value === "m") yd /= 0.9144; if (!(yd > 0)) yd = null;
+  if (!(win >= 0.5 && hin >= 0.5)) { toast("Enter the finished width and height."); return; }
+  if (!(hook >= 0.5 && hook <= 25)) { toast("Enter the hook size in mm."); return; }
+  const spiO = D.w / win, rpiO = D.h / hin, g = stdGauge(yarn, hook), rw = spiO / g.spi, rh = rpiO / g.rpi;
+  if (rw > 2.5 || rw < 0.4 || rh > 2.5 || rh < 0.4) { toast("That's far from what this yarn and hook usually make. Check the size, the units and the hook."); return; }
+  const model = Math.round(stdYards(spiO, rpiO) * 10) / 10;
+  if (yd && (yd / model > 2.5 || yd / model < 0.4)) { toast("That much thread is far from what this piece should take. Check the yards and the label numbers."); return; }
+  const all = madeAll(), rid = (all[key] && all[key].rid) || newRid();
+  const p = { rid, yarn, hook, w: D.w, h: D.h, win: r2(win), hin: r2(hin), yd: yd ? Math.round(yd * 10) / 10 : null, model };
+  const L = pieceLogs(p);
+  $("mSend").disabled = true;
+  try {
+    const j = await api("report", { ...p, lw: L.lw, lh: L.lh });
+    all[key] = { rid, yarn, hook, win: p.win, hin: p.hin, yd: p.yd, unit: u === 1 ? "in" : "cm", t: Date.now() };
+    LS.set("filet-made", all); setComm(j);
+    toast("Thank you. Your numbers are in, and the estimates now include them.");
+  } catch (e) { toast("Couldn't send: " + e.message); }
+  finally { $("mSend").disabled = false; }
+});
+$("mRemove").addEventListener("click", async () => {
+  const all = madeAll(), key = madeKey(), rec = all[key]; if (!rec) return;
+  try { setComm(await api("unreport", { rid: rec.rid })); } catch (e) { toast("Couldn't remove: " + e.message); return; }
+  delete all[key]; LS.set("filet-made", all); renderMade(); toast("Your numbers were removed.");
+});
+$("wCalc").addEventListener("click", () => {
+  const g = parseFloat($("wPiece").value), len = parseFloat($("wLen").value), lg = parseFloat($("wG").value), m = $("wUnit").value === "m";
+  if (!(g > 0 && len > 0 && lg > 0)) { $("wOut").textContent = "Fill in all three numbers."; return; }
+  const yd = g * len / lg / (m ? 0.9144 : 1);
+  $("mYd").value = Math.round(yd); $("mYdUnit").value = "yd";
+  $("wOut").textContent = `${g} g × ${len} ${m ? "m" : "yd"} ÷ ${lg} g = about ${Math.round(yd)} yd${m ? ` (${Math.round(g * len / lg)} m)` : ""}. Filled in above.`;
+});
+document.querySelector("#madeBox .weigh").addEventListener("toggle", e => {
+  if (!e.target.open || $("wLen").value) return;
+  if (parseFloat(ball.len) > 0) { $("wLen").value = ball.len; $("wUnit").value = ball.unit; }
+  if (parseFloat(ball.g) > 0) $("wG").value = ball.g;
+});
 
 /* ---------- Finishing edge ---------- */
 const EDGES = { none: "No edging", sc: "Plain edge: 2 rounds of sc", crab: "Crab stitch edge (reverse sc)", picot: "Picot edge", shell: "Shell edge" };
@@ -1202,7 +1315,7 @@ $("edgeSel").addEventListener("change", () => {
 const ball = Object.assign({ len: "", unit: "yd", g: "" }, LS.get("filet-ball", {}));
 function buyText() {
   const len = parseFloat(ball.len); if (!(len > 0)) return "";
-  const f = yarnFactor(), y = yarnModelYards() * (f || 1), hi = y * (1 + (f ? 0.1 : 0.15));
+  const y = yarnModelYards(), hi = y * (1 + yarnSpread());
   const per = ball.unit === "m" ? len / 0.9144 : len, g = parseFloat(ball.g);
   const n = Math.max(1, Math.ceil(hi / per));
   return (g > 0 ? `About ${Math.max(1, Math.round(y / per * g))} g of thread. ` : "") +
@@ -1451,4 +1564,5 @@ $("verUse").addEventListener("click", async () => {
 
 (function init() {
   if (!route(location.hash.slice(1))) startDefault();
+  api("model").then(setComm).catch(() => {});
 })();

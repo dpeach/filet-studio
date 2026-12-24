@@ -116,9 +116,11 @@ HEAD
     <h2>Gauge, size and thread</h2>
     <p><b>Gauge</b> is how many squares (across) and rows (up) fit in an inch. It sets the finished size, the thread estimate and the runner length.</p>
     <ul>
-      <li>Pick your yarn or thread from the list for a starting gauge and hook suggestion.</li>
-      <li>For accurate numbers, crochet a swatch of 10 squares by 10 rows, block it, measure it, and type your own numbers.</li>
-      <li>The <b>thread estimate</b> gives a likely range. If you finish a piece, enter how much thread it really used under "Make the thread estimate match how you crochet", and future estimates adjust to you.</li>
+      <li>Pick your yarn or thread and type your hook size. The gauge is estimated from standard numbers for that yarn weight (the Craft Yarn Council's, adjusted for filet mesh, which comes out denser than solid stitches), scaled for your hook: a smaller hook makes a smaller piece.</li>
+      <li>For accurate numbers, crochet a swatch of 10 squares by 10 rows, block it, measure it, and type your own numbers. "Use the estimate" switches back.</li>
+      <li>The <b>thread estimate</b> gives a likely range. It uses a standard length for each stitch at your gauge.</li>
+      <li><b>Finished a piece?</b> Open "Finished this piece? Share how it came out" and enter the yarn, hook, blocked size and, if you know it, the thread used. To find the thread used, weigh the dry piece in grams and multiply by the label's length ÷ the label's weight (87 g × 273 yd ÷ 100 g ≈ 237 yd); "Work it out" does the math. Only those numbers are sent, with no name or design. You can update or remove them later from the same device.</li>
+      <li>Shared pieces nudge the estimates for everyone. The standard math counts as much as three pieces, so a few pieces adjust it gently and many pieces matter more. One unusual piece can only move it so far.</li>
       <li>Under <b>Buying thread</b>, copy the length (and weight) from the yarn label to see how many balls to buy and about how much the piece will weigh.</li>
     </ul>
     <p>The <b>Finished look</b> is a drawing of the stitches at your gauge, so you can preview thread colors.</p>
@@ -170,6 +172,7 @@ HEAD
     <h2>Privacy and limits</h2>
     <ul>
       <li>No accounts and no ads. Designs are stored on this site so the links work. Pictures you turn into charts are never uploaded.</li>
+      <li>If you share a finished piece, only its numbers are stored (yarn weight, hook, size, squares and rows, thread used), with no name and no link to your design.</li>
       <li>Anyone with an edit link can change or delete that design, so only share the view-only link.</li>
       <li>Charts can be up to 200 squares wide and 150 rows tall.</li>
       <li>Keep your own copy of anything important with Download file or Download PDF.</li>

@@ -190,14 +190,17 @@ HEAD
   <!-- Gauge + size -->
   <section class="grid2">
     <div class="card">
-      <h2>Gauge and finished size <button type="button" class="tip" data-tip="Gauge is how many squares and rows fit in an inch. It sets the finished size, the thread estimate and the runner length. Pick your yarn for a starting guess, or measure a swatch for the real numbers."></button></h2>
-      <label class="yarnpick"><span class="lbl">Yarn or thread (fills in a starting gauge)</span>
-        <select id="yarnWeight"></select></label>
+      <h2>Gauge and finished size <button type="button" class="tip" data-tip="Gauge is how many squares and rows fit in an inch. It sets the finished size, the thread estimate and the runner length. Pick your yarn and hook for an estimate, or measure a swatch for the real numbers."></button></h2>
+      <div class="gauge yarnrow">
+        <label class="yarnpick"><span class="lbl">Yarn or thread</span><select id="yarnWeight"></select></label>
+        <label><span class="lbl">Hook (mm)</span><input id="hook" type="number" min="0.5" max="25" step="0.05"></label>
+      </div>
       <p class="fine" id="yarnHint" style="margin:4px 0 12px"></p>
       <div class="gauge">
         <label><span class="lbl">Squares per inch (across)</span><input id="spi" type="number" min="0.5" max="20" step="0.01"></label>
         <label><span class="lbl">Rows per inch (up)</span><input id="rpi" type="number" min="0.5" max="20" step="0.01"></label>
       </div>
+      <p class="fine" id="gaugeSrc" style="margin-top:6px"></p>
       <p class="size" id="sizeOut"></p>
       <div class="yarn">
         <p id="yarnOut"></p>
@@ -206,13 +209,29 @@ HEAD
           <div class="row"><input type="number" id="ballLen" min="1" max="10000" step="1" placeholder="length"><select id="ballUnit"><option value="yd">yd</option><option value="m">m</option></select><input type="number" id="ballG" min="1" max="2000" step="1" placeholder="weight"><span class="unit">g</span></div>
           <p class="fine" id="buyOut" style="margin-top:6px"></p>
         </div>
-        <details>
-          <summary>Make the thread estimate match how you crochet</summary>
-          <p class="fine">Finished a piece from this design? Enter how much thread it really used. Estimates for every design on this device are then adjusted to match your crocheting.</p>
-          <div class="row"><input type="number" id="yarnActual" min="1" max="100000" step="1" placeholder="yards used"><button type="button" class="btn" id="yarnCal">Adjust</button><button type="button" class="btn" id="yarnReset">Reset</button></div>
+        <details id="madeBox">
+          <summary>Finished this piece? Share how it came out</summary>
+          <p class="fine">Your real numbers improve the size and thread estimates for everyone. Only the numbers below are sent: no name, no design, no notes.</p>
+          <div class="made">
+            <label><span class="lbl">Yarn or thread</span><select id="mYarn"></select></label>
+            <label><span class="lbl">Hook (mm)</span><input id="mHook" type="number" min="0.5" max="25" step="0.05"></label>
+            <label><span class="lbl">Units</span><select id="mUnit"><option value="in">inches</option><option value="cm">cm</option></select></label>
+            <label><span class="lbl">Width (across the squares)</span><input id="mW" type="number" min="0.5" max="2000" step="0.1" placeholder="e.g. 26"></label>
+            <label><span class="lbl">Height (up the rows)</span><input id="mH" type="number" min="0.5" max="2000" step="0.1" placeholder="e.g. 11"></label>
+            <label><span class="lbl">Thread used (if you know it)</span><span class="pair"><input id="mYd" type="number" min="1" max="100000" step="1"><select id="mYdUnit"><option value="yd">yd</option><option value="m">m</option></select></span></label>
+          </div>
+          <p class="fine">Measure after blocking, with the piece lying flat. Measure the mesh only, not a finishing edge.</p>
+          <details class="weigh">
+            <summary>How to work out how much thread you used</summary>
+            <p class="fine">Weigh the finished, dry piece on a kitchen scale in grams. Then look at the yarn label for the length and weight of one ball, for example 273 yd in 100 g. Thread used = the piece's weight × the label length ÷ the label weight. For example, 87 g × 273 yd ÷ 100 g = about 237 yd. A scale that reads to 1 g is fine.</p>
+            <div class="row"><input id="wPiece" type="number" min="1" max="20000" step="1" placeholder="piece g"><input id="wLen" type="number" min="1" max="10000" step="1" placeholder="label length"><select id="wUnit"><option value="yd">yd</option><option value="m">m</option></select><input id="wG" type="number" min="1" max="2000" step="1" placeholder="label g"><button type="button" class="btn" id="wCalc">Work it out</button></div>
+            <p class="fine" id="wOut" style="margin-top:6px"></p>
+          </details>
+          <div class="row"><button type="button" class="btn primary" id="mSend">Send my numbers</button><button type="button" class="btn" id="mRemove" hidden>Remove my numbers</button></div>
+          <p class="fine" id="mOut" style="margin-top:6px"></p>
         </details>
       </div>
-      <p class="fine">Measure a blocked swatch of 10 squares by 10 rows. The starting numbers come from a finished 54 × 24 runner in Light (3) yarn with a 3.75 mm hook: 54 squares made 26 in and 24 rows made 11 in. Fine crochet thread gives a much smaller piece.</p>
+      <p class="fine">How the estimate works: standard gauge for your yarn weight and hook (Craft Yarn Council numbers, adjusted for filet mesh), nudged by real finished pieces people have shared. The standard counts as much as three pieces, so a few pieces adjust it gently. For the most accurate size, crochet and block a swatch of 10 squares by 10 rows and type in your own numbers.</p>
     </div>
     <div class="card">
       <h2>Notes</h2>
