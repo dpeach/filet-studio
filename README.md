@@ -144,3 +144,7 @@ Upload the new files over the old ones. Your `config.php`, `custom.css` and data
 ## License
 
 MIT. See [LICENSE](LICENSE). jsPDF, loaded from cdnjs for PDF downloads, is also MIT licensed.
+
+## Third-party code
+
+`qrcode.js` is QR Code Generator for JavaScript 1.4.4 by Kazuhiko Arase (MIT license, https://github.com/kazuhikoarase/qrcode-generator), unchanged. It draws the QR codes for the edit and share links in the browser.

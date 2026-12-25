@@ -38,11 +38,11 @@ HEAD
     <div class="links" id="linkLine" hidden>
       <div class="linkrow">
         <span class="lbl">Your edit link (keep it private)</span>
-        <div class="row"><input id="linkOut" type="text" readonly><button type="button" class="btn" id="linkBtn">Copy</button></div>
+        <div class="row"><input id="linkOut" type="text" readonly><button type="button" class="btn" id="linkBtn">Copy</button><button type="button" class="btn qr-btn" data-qr="edit" aria-expanded="false" aria-haspopup="dialog" title="Show a QR code for this link">QR</button></div>
       </div>
       <div class="linkrow">
         <span class="lbl">Share link (view only)</span>
-        <div class="row"><input id="viewOut" type="text" readonly><button type="button" class="btn" id="viewBtn">Copy</button></div>
+        <div class="row"><input id="viewOut" type="text" readonly><button type="button" class="btn" id="viewBtn">Copy</button><button type="button" class="btn qr-btn" data-qr="view" aria-expanded="false" aria-haspopup="dialog" title="Show a QR code for this link">QR</button></div>
       </div>
       <p class="fine">Send the share link to others. They see the design and instructions but can't change yours; they can make their own copy to edit. Anyone with your edit link can change or delete this design.</p>
       <div class="verrow"><button type="button" class="btn" id="verBtn">Earlier versions</button><span class="fine">Each save keeps the version before it (the last 20).</span></div>

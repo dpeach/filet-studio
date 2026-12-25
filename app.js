@@ -562,11 +562,12 @@ $("saveBtn").addEventListener("click", () => save(false));
 $("copyBtn").addEventListener("click", () => save(true));
 function linkFor(x) { return location.origin + location.pathname + "#" + x; }
 function showLink(fresh) {
+  qrClose();
   $("linkLine").hidden = !id || viewOnly;
   if (!id || viewOnly) return;
   $("linkOut").value = linkFor(id);
   $("viewOut").value = vid ? linkFor("view-" + vid) : "Save once more to create a share link";
-  $("viewBtn").disabled = !vid;
+  $("viewBtn").disabled = !vid; document.querySelector('[data-qr="view"]').disabled = !vid;
   $("keepNote").classList.toggle("quiet", !fresh);
   const body = `My Filet Studio design "${D.title}"\n\nEdit link (keep private):\n${linkFor(id)}\n` + (vid ? `\nShare link (view only):\n${linkFor("view-" + vid)}\n` : "");
   $("mailLink").href = "mailto:?subject=" + encodeURIComponent("Filet Studio: " + D.title) + "&body=" + encodeURIComponent(body);
@@ -579,6 +580,67 @@ $("linkBtn").addEventListener("click", () => copyField($("linkOut"), "Edit link"
 $("viewBtn").addEventListener("click", () => copyField($("viewOut"), "Share link"));
 $("linkOut").addEventListener("focus", e => e.target.select());
 $("viewOut").addEventListener("focus", e => e.target.select());
+/* ---------- QR codes for the links ---------- */
+// Drawn in the browser by qrcode.js (Kazuhiko Arase, MIT), hosted with the app, so the links never go to another site.
+function loadQR() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, bad) => {
+    const sc = document.createElement("script"); sc.src = "qrcode.js"; sc.onload = ok;
+    sc.onerror = () => bad(new Error("Couldn't load the QR code maker."));
+    document.head.appendChild(sc);
+  });
+}
+function qrCanvas(text, px) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), quiet = 4, sc = Math.max(2, Math.floor(px / (n + 2 * quiet))), size = (n + 2 * quiet) * sc;
+  const cv = document.createElement("canvas"); cv.width = cv.height = size;
+  const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, size, size); x.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect((c + quiet) * sc, (r + quiet) * sc, sc, sc);
+  return cv;
+}
+const qrPop = document.createElement("div");
+qrPop.className = "qrpop"; qrPop.hidden = true; qrPop.setAttribute("role", "dialog"); qrPop.setAttribute("aria-label", "QR code for the link");
+document.body.appendChild(qrPop);
+let qrFor = null;
+function qrClose() { qrPop.hidden = true; if (qrFor) qrFor.setAttribute("aria-expanded", "false"); qrFor = null; }
+async function qrOpen(btn) {
+  const edit = btn.dataset.qr === "edit", url = edit ? (id && linkFor(id)) : (vid && linkFor("view-" + vid));
+  if (!url) return;
+  try { await loadQR(); } catch (e) { toast(e.message); return; }
+  qrClose(); qrFor = btn; btn.setAttribute("aria-expanded", "true");
+  qrPop.textContent = "";
+  const head = document.createElement("p"); head.className = "qrhead";
+  head.innerHTML = edit ? "<b>Edit link.</b> Anyone who scans this can change or delete the design. Keep it private."
+    : "<b>Share link</b> (view only). Point a phone camera at it to open the design.";
+  const cv = qrCanvas(url, 600); cv.className = "qrimg"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "QR code for the " + (edit ? "edit" : "share") + " link");
+  const row = document.createElement("div"); row.className = "row";
+  const dl = document.createElement("button"); dl.type = "button"; dl.className = "btn"; dl.textContent = "Download image";
+  dl.addEventListener("click", () => {
+    const a = document.createElement("a"); a.href = cv.toDataURL("image/png");
+    a.download = (D.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "design") + (edit ? "-edit" : "-share") + "-qr.png";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  const cl = document.createElement("button"); cl.type = "button"; cl.className = "btn"; cl.textContent = "Close";
+  cl.addEventListener("click", () => { const b = qrFor; qrClose(); if (b) b.focus(); });
+  row.append(dl, cl); qrPop.append(head, cv, row);
+  qrPop.hidden = false; qrPlace(); cl.focus();
+}
+function qrPlace() {
+  if (!qrFor) return;
+  const r = qrFor.getBoundingClientRect(), w = qrPop.offsetWidth, h = qrPop.offsetHeight;
+  const left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8));
+  const below = r.bottom + 8 + h <= innerHeight || r.top - 8 - h < 0;
+  qrPop.style.left = (left + scrollX) + "px";
+  qrPop.style.top = ((below ? r.bottom + 8 : r.top - 8 - h) + scrollY) + "px";
+}
+document.querySelectorAll(".qr-btn").forEach(b => b.addEventListener("click", e => {
+  e.stopPropagation();
+  if (qrFor === b) qrClose(); else qrOpen(b);
+}));
+document.addEventListener("click", e => { if (qrFor && !qrPop.contains(e.target)) qrClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && qrFor) { const b = qrFor; qrClose(); b.focus(); } });
+window.addEventListener("resize", qrPlace);   // phones resize when the address bar hides; keep it open
+
 $("ownCopyBtn").addEventListener("click", () => {
   if (LS.get("filet-draft-new", null) && !confirm("You have an unsaved design on this device. Replace it with this copy?")) return;
   const copy = validDesign(serialize());

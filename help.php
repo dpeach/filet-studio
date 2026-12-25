@@ -104,6 +104,7 @@ HEAD
       <dt>Share link</dt><dd>View only. Send it to others. They see the chart and instructions and can make their own copy to change. Your design stays as it is.</dd>
     </dl>
     <p><b>My designs</b> lists what you've saved or opened in this browser. Clearing your browser data empties that list, but the designs are still saved: open them again with their links. Paste any Filet Studio link into <b>Open a design link</b> to open it.</p>
+    <p><b>QR</b>, next to each link, shows a QR code for it. Point a phone camera at it to open the design on the phone, or use <b>Download image</b> to print it, for example on a card that goes with a gift. The code is made in your browser; the link isn't sent anywhere. A QR code of the edit link is as private as the link itself.</p>
     <p><b>Make a copy</b> saves a separate design with its own new links.</p>
   </section>
 

@@ -131,6 +131,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .print-only{display:none}
 .yarnpick select{width:100%}
 .yarnrow{grid-template-columns:2fr 1fr}
+.qrpop{position:absolute;z-index:40;width:250px;max-width:calc(100vw - 16px);box-sizing:border-box;background:var(--card,#fff);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.22);padding:12px}
+.qrpop .qrhead{margin:0 0 8px;font-size:13.5px;line-height:1.4}
+.qrpop .qrimg{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line)}
+.qrpop .row{display:flex;gap:8px;margin-top:10px;justify-content:space-between}
 .btn.small{font-size:12px;padding:3px 8px;margin-left:4px}
 .made{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
 .made label{display:grid;gap:2px}
@@ -217,7 +221,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 @media print{
   .print-only{display:block;font:11pt var(--mono);margin:0 0 8px}
   body{background:#fff;font-size:12pt}
-  header.site,.site-foot,.bar .btns,.links,.tip,.cm-open,.cmode,.tipbox,.edgepick,.viewbar,.notice,.grid2:not(.instr),#namePanel,.photo,.tools,.edit-tools,.toast,.intro p{display:none!important}
+  header.site,.site-foot,.bar .btns,.links,.tip,.cm-open,.cmode,.tipbox,.qrpop,.edgepick,.viewbar,.notice,.grid2:not(.instr),#namePanel,.photo,.tools,.edit-tools,.toast,.intro p{display:none!important}
   .card{border:none;padding:0}
   .wrap{padding:0;gap:14px}
   .title-field input{border:none;padding:0;font-size:20pt}
